@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <!-- Parent uses Spring Boot's curated dependency versions -->
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>3.5.5</version>
+    <relativePath/> <!-- keep this -->
+  </parent>
+
+  <groupId>dev.james-storr.labs</groupId>
+  <artifactId>spring-advanced-labs</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <name>spring-advanced-labs</name>
+  <description>Advanced Labs for Spring Boot</description>
+
+  <!-- Versions & common props -->
+  <properties>
+    <java.version>21</java.version>
+
+    <!-- Library BOM / versions not managed by Boot -->
+    <testcontainers.version>1.20.1</testcontainers.version>
+    <resilience4j.version>2.2.0</resilience4j.version>
+    <otel.version>1.42.1</otel.version>
+    <micrometer.tracing.version>1.4.3</micrometer.tracing.version>
+    <maven.compiler.release>${java.version}</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <spring-boot.version>3.5.5</spring-boot.version>
+  </properties>
+
+  <!-- Multimodule declaration (nested under modules/ + common at root) -->
+  <modules>
+    <module>common</module>
+    <module>modules/java-concurrency</module>
+  </modules>
+
+  <!-- Centralised dependency management (import BOMs) -->
+  <dependencyManagement>
+    <dependencies>
+      <!-- Pull in the Spring Boot BOM -->
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-dependencies</artifactId>
+        <version>${spring-boot.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+
+      <!-- Testcontainers BOM -->
+      <dependency>
+        <groupId>org.testcontainers</groupId>
+        <artifactId>testcontainers-bom</artifactId>
+        <version>${testcontainers.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+
+      <!-- Resilience4j BOM -->
+      <dependency>
+        <groupId>io.github.resilience4j</groupId>
+        <artifactId>resilience4j-bom</artifactId>
+        <version>${resilience4j.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <!-- Parent POM should not declare normal app dependencies.
+       Each child module adds its own dependencies, inheriting versions from above. -->
+  <dependencies>
+    <!-- Keep empty on purpose -->
+  </dependencies>
+
+  <build>
+    <pluginManagement>
+      <plugins>
+        <!-- Spring Boot repackage config available to children -->
+        <plugin>
+          <groupId>org.springframework.boot</groupId>
+          <artifactId>spring-boot-maven-plugin</artifactId>
+          <configuration>
+            <image>
+              <builder>paketobuildpacks/builder-jammy-base</builder>
+            </image>
+          </configuration>
+        </plugin>
+
+        <!-- Unit tests -->
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <version>3.2.5</version>
+          <configuration>
+            <useSystemClassLoader>false</useSystemClassLoader>
+          </configuration>
+        </plugin>
+
+        <!-- Integration tests (children can bind verify IT phase) -->
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-failsafe-plugin</artifactId>
+          <version>3.2.5</version>
+          <configuration>
+            <skipITs>${skipITs}</skipITs>
+          </configuration>
+        </plugin>
+
+        <!-- Optional: code coverage setup for children -->
+        <plugin>
+          <groupId>org.jacoco</groupId>
+          <artifactId>jacoco-maven-plugin</artifactId>
+          <version>0.8.12</version>
+          <executions>
+            <execution>
+              <goals>
+                <goal>prepare-agent</goal>
+              </goals>
+            </execution>
+            <execution>
+              <id>report</id>
+              <phase>verify</phase>
+              <goals>
+                <goal>report</goal>
+              </goals>
+            </execution>
+          </executions>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+
+  <!-- Handy profiles -->
+  <profiles>
+    <!-- Local dev defaults -->
+    <profile>
+      <id>local</id>
+      <activation>
+        <activeByDefault>true</activeByDefault>
+      </activation>
+      <properties>
+        <spring.profiles.active>local</spring.profiles.active>
+        <skipITs>false</skipITs>
+      </properties>
+    </profile>
+
+    <!-- CI: can skip slow integration tests -->
+    <profile>
+      <id>ci</id>
+      <properties>
+        <skipITs>true</skipITs>
+      </properties>
+    </profile>
+  </profiles>
+</project>
